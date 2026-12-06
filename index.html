@@ -411,33 +411,38 @@
         <span id="print-date-stamp"></span>
       </div>
 
-      <!-- KPI Overview Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm print-card">
+      <!-- KPI Overview Cards (Clickable Quick Filters) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+        <button type="button" onclick="filterSummaryByPeriod('all')" class="text-left bg-white rounded-2xl border border-stone-200/90 hover:border-royal-400 p-4 sm:p-5 shadow-sm transition print-card">
           <div class="text-xs font-semibold text-stone-500">รายชื่อครูทั้งหมด</div>
           <div id="stat-total" class="text-3xl font-bold text-stone-900 mt-1.5">0</div>
-          <div class="text-xs text-stone-400 mt-1">คนในระบบ</div>
-        </div>
-        <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200/80 p-5 shadow-sm print-card">
+          <div class="text-xs text-stone-400 mt-1">คลิกแสดงทั้งหมด</div>
+        </button>
+        <button type="button" onclick="filterSummaryByPeriod('registered')" class="text-left bg-emerald-50/70 rounded-2xl border border-emerald-200/80 hover:border-emerald-400 p-4 sm:p-5 shadow-sm transition print-card">
           <div class="text-xs font-semibold text-emerald-800">ลงทะเบียนแล้ว</div>
           <div id="stat-registered" class="text-3xl font-bold text-emerald-700 mt-1.5">0</div>
           <div id="stat-percent" class="text-xs text-emerald-600 font-semibold mt-1">0% ของทั้งหมด</div>
-        </div>
-        <div class="bg-obsidian-900 text-white rounded-2xl p-5 shadow-sm border border-royal-500/25 print-card">
+        </button>
+        <button type="button" onclick="filterSummaryByPeriod('unregistered')" class="text-left bg-amber-50/80 rounded-2xl border border-amber-200/90 hover:border-amber-400 p-4 sm:p-5 shadow-sm transition print-card">
+          <div class="text-xs font-semibold text-amber-900">ยังไม่ลงทะเบียน</div>
+          <div id="stat-pending" class="text-3xl font-bold text-amber-800 mt-1.5">0</div>
+          <div class="text-xs text-amber-700 font-semibold mt-1">คลิกดูคนยังไม่เลือก →</div>
+        </button>
+        <button type="button" onclick="filterSummaryByPeriod('1')" class="text-left bg-obsidian-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-royal-500/25 hover:border-royal-400 transition print-card">
           <div class="text-xs font-semibold text-royal-300">ช่วงที่ ๑ (๐๘.๓๐ น.)</div>
           <div id="stat-p1" class="text-3xl font-bold mt-1.5">0</div>
           <div class="text-xs text-stone-400 mt-1">ถวายดอกไม้จันทน์ รอบ ๑</div>
-        </div>
-        <div class="bg-obsidian-900 text-white rounded-2xl p-5 shadow-sm border border-royal-500/25 print-card">
+        </button>
+        <button type="button" onclick="filterSummaryByPeriod('2')" class="text-left bg-obsidian-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-royal-500/25 hover:border-royal-400 transition print-card">
           <div class="text-xs font-semibold text-royal-300">ช่วงที่ ๒ (๑๖.๐๐ น.)</div>
           <div id="stat-p2" class="text-3xl font-bold mt-1.5">0</div>
           <div class="text-xs text-stone-400 mt-1">พิธีสวดพระพุทธมนต์</div>
-        </div>
-        <div class="bg-obsidian-900 text-white rounded-2xl p-5 shadow-sm border border-royal-500/25 col-span-2 lg:col-span-1 print-card">
+        </button>
+        <button type="button" onclick="filterSummaryByPeriod('3')" class="text-left bg-obsidian-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-royal-500/25 hover:border-royal-400 transition print-card">
           <div class="text-xs font-semibold text-royal-300">ช่วงที่ ๓ (๑๘.๐๐ น.)</div>
           <div id="stat-p3" class="text-3xl font-bold mt-1.5">0</div>
           <div class="text-xs text-stone-400 mt-1">รอบ ๒ / เผาดอกไม้จันทน์</div>
-        </div>
+        </button>
       </div>
 
       <!-- Visual Distribution Bar -->
@@ -478,13 +483,18 @@
               class="rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm font-medium text-stone-700 focus:bg-white focus:border-royal-500 outline-none"
             >
               <option value="all">แสดงทั้งหมด</option>
+              <option value="unregistered">ยังไม่ลงทะเบียน</option>
+              <option value="registered">ลงทะเบียนแล้ว (ทุกช่วง)</option>
               <option value="1">ช่วงที่ ๑ (๐๘.๓๐ น.)</option>
               <option value="2">ช่วงที่ ๒ (๑๖.๐๐ น.)</option>
               <option value="3">ช่วงที่ ๓ (๑๘.๐๐ น.)</option>
-              <option value="unregistered">ยังไม่ลงทะเบียน</option>
             </select>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="copyFilteredSummaryList()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              คัดลอกรายชื่อที่กรอง
+            </button>
             <button type="button" onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition flex items-center gap-2 shadow-sm">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
               ส่งออก Excel (CSV)
@@ -658,16 +668,19 @@
               <div class="text-xs text-emerald-600 mt-1">ยืนยันช่วงเวลาเรียบร้อย</div>
             </div>
 
-            <div class="bg-amber-50/70 rounded-2xl border border-amber-200/80 p-5 shadow-sm">
+            <button type="button" onclick="openPendingTeachersModal()" class="text-left bg-amber-50/70 rounded-2xl border border-amber-200/80 hover:border-amber-400 hover:shadow-md active:scale-[0.99] p-5 shadow-sm transition cursor-pointer group">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold text-amber-900">ยังไม่ลงทะเบียน</span>
-                <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+                <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 group-hover:bg-amber-200 flex items-center justify-center transition">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </span>
               </div>
               <div id="admin-kpi-pending" class="text-3xl font-bold text-amber-800 mt-2">0</div>
-              <div class="text-xs text-amber-700/80 mt-1">รอการเลือกช่วงเวลา</div>
-            </div>
+              <div class="text-xs text-amber-800 font-semibold mt-1 flex items-center gap-1">
+                <span>คลิกดูรายชื่อทั้งหมด</span>
+                <span class="group-hover:translate-x-0.5 transition">→</span>
+              </div>
+            </button>
 
             <div class="bg-obsidian-900 text-white rounded-2xl border border-royal-500/25 p-5 shadow-sm">
               <div class="text-xs font-semibold text-royal-300">ช่วงที่ได้รับความนิยมสูงสุด</div>
@@ -713,6 +726,10 @@
                 <p id="chart-dept-subtitle" class="text-xs text-stone-500">เปรียบเทียบจำนวนผู้ลงทะเบียนแล้ว กับผู้ที่ยังไม่ลงทะเบียนในแต่ละกลุ่ม</p>
               </div>
               <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="openPendingTeachersModal()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  ดูรายชื่อยังไม่ลงทะเบียน
+                </button>
                 <button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                   ส่งออกรายงาน CSV
@@ -836,13 +853,24 @@
                 <h3 class="font-ceremonial text-base font-bold text-stone-900">รายชื่อครูทั้งหมดในระบบ (สำหรับแอดมินจัดการ / ยกเลิกช่วงเวลา)</h3>
                 <p class="text-xs text-stone-500 mt-0.5">แอดมินสามารถยกเลิกช่วงเวลาที่ครูลงทะเบียนไว้ หรือลบรายชื่อออกจากฐานข้อมูลได้จากรายการด้านล่าง</p>
               </div>
-              <input
-                type="text"
-                id="manage-teacher-filter"
-                oninput="renderManageTeacherList()"
-                placeholder="กรองรายชื่อในระบบ..."
-                class="w-full sm:w-64 rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2 text-xs focus:bg-white focus:border-royal-500 outline-none"
-              />
+              <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <select
+                  id="manage-teacher-status-filter"
+                  onchange="renderManageTeacherList()"
+                  class="rounded-xl border border-stone-300 bg-stone-50/70 px-3 py-2 text-xs font-semibold text-stone-700 focus:bg-white focus:border-royal-500 outline-none"
+                >
+                  <option value="all">สถานะ: ทั้งหมด</option>
+                  <option value="unregistered">ยังไม่ลงทะเบียน</option>
+                  <option value="registered">ลงทะเบียนแล้ว</option>
+                </select>
+                <input
+                  type="text"
+                  id="manage-teacher-filter"
+                  oninput="renderManageTeacherList()"
+                  placeholder="กรองรายชื่อในระบบ..."
+                  class="w-full sm:w-64 rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2 text-xs focus:bg-white focus:border-royal-500 outline-none"
+                />
+              </div>
             </div>
             <div id="manage-teacher-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <!-- Populated by JS -->
@@ -999,6 +1027,67 @@
           <button type="button" onclick="closeModal('change-pin-modal')" class="px-4 py-2 rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-100 text-sm font-semibold">ยกเลิก</button>
           <button id="btn-save-new-pin" type="button" onclick="submitChangePin()" class="px-5 py-2 rounded-xl bg-obsidian-900 hover:bg-royal-700 text-white text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50">บันทึกรหัสใหม่</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PENDING (UNREGISTERED) TEACHERS MODAL ==================== -->
+  <div id="pending-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="closeModalOnBackdrop(event, 'pending-modal')">
+    <div class="animate-modal bg-white rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-royal-300/45">
+      <div class="h-1 bg-gradient-to-r from-royal-800 via-royal-300 to-royal-800 shrink-0"></div>
+      <div class="bg-obsidian-900 text-white px-6 py-4 flex items-center justify-between border-b border-royal-500/25 shrink-0">
+        <div class="min-w-0 pr-3">
+          <div class="text-xs text-royal-300 font-semibold">ติดตามการลงทะเบียนเข้าร่วมพิธี ๑๖ ธ.ค. ๒๕๖๙</div>
+          <h3 class="font-ceremonial text-lg font-bold mt-0.5 truncate">รายชื่อคุณครูที่ยังไม่เลือกช่วงเวลา</h3>
+          <p id="pending-modal-subtitle" class="text-xs text-stone-300 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal('pending-modal')" class="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Filter & Quick Action Bar -->
+      <div class="px-5 sm:px-6 py-3.5 bg-stone-50 border-b border-stone-200 space-y-2.5 shrink-0">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <input
+              type="text"
+              id="pending-modal-search"
+              oninput="renderPendingTeachersModal()"
+              placeholder="ค้นหาชื่อ - นามสกุล หรือกลุ่มสาระ..."
+              class="w-full rounded-xl border border-stone-300 bg-white pl-10 pr-4 py-2 text-sm focus:border-royal-500 focus:ring-2 focus:ring-royal-100 outline-none"
+            />
+          </div>
+          <select
+            id="pending-modal-dept-filter"
+            onchange="renderPendingTeachersModal()"
+            class="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 focus:border-royal-500 outline-none sm:max-w-[230px]"
+          >
+            <option value="all">ทุกตำแหน่ง / กลุ่มสาระ</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copyPendingTeachersList()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+            คัดลอกรายชื่อส่ง LINE
+          </button>
+          <button type="button" onclick="exportPendingCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            ส่งออก CSV (เฉพาะยังไม่เลือก)
+          </button>
+          <button type="button" onclick="jumpToUnregisteredSummary()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-semibold transition">
+            เปิดดูในหน้าสรุปรายชื่อ →
+          </button>
+        </div>
+      </div>
+
+      <div id="pending-modal-list" class="p-5 sm:p-6 overflow-y-auto space-y-2.5 bg-white">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="px-6 py-3.5 bg-stone-50 border-t border-stone-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('pending-modal')" class="px-6 py-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 text-white text-sm font-semibold transition">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
@@ -1437,6 +1526,10 @@
         renderAdminDressCodeManager();
         if (currentTab === 'manage' && currentAdminSubTab === 'dashboard') {
           renderAdminCharts();
+        }
+        const pendingModal = document.getElementById('pending-modal');
+        if (pendingModal && !pendingModal.classList.contains('hidden')) {
+          renderPendingTeachersModal(false);
         }
       }
     }
@@ -2467,6 +2560,7 @@
       setText('stat-total', total);
       setText('stat-registered', registered);
       setText('stat-percent', `${percent}% ของทั้งหมด`);
+      setText('stat-pending', pending);
       setText('stat-p1', p1);
       setText('stat-p2', p2);
       setText('stat-p3', p3);
@@ -2502,6 +2596,34 @@
       }
     }
 
+    function getFilteredSummaryRows() {
+      const search = (document.getElementById('summary-search')?.value || '').trim().toLowerCase();
+      const filter = document.getElementById('summary-filter-period')?.value || 'all';
+
+      return teachers.filter((t) => {
+        const matchesSearch =
+          !search ||
+          t.name.toLowerCase().includes(search) ||
+          (t.dept || '').toLowerCase().includes(search);
+
+        if (!matchesSearch) return false;
+        if (filter === 'all') return true;
+        if (filter === 'unregistered') return !t.periodId;
+        if (filter === 'registered') return Boolean(t.periodId);
+        return String(t.periodId) === filter;
+      });
+    }
+
+    function filterSummaryByPeriod(periodFilter) {
+      const sel = document.getElementById('summary-filter-period');
+      if (sel) sel.value = periodFilter;
+      renderSummaryTable();
+      const tbody = document.getElementById('summary-table-body');
+      if (tbody) {
+        tbody.closest('.rounded-3xl')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
     function renderSummaryTable() {
       const tbody = document.getElementById('summary-table-body');
       if (!tbody) return;
@@ -2523,20 +2645,7 @@
         }
       }
 
-      const search = (document.getElementById('summary-search')?.value || '').trim().toLowerCase();
-      const filter = document.getElementById('summary-filter-period')?.value || 'all';
-
-      const rows = teachers.filter((t) => {
-        const matchesSearch =
-          !search ||
-          t.name.toLowerCase().includes(search) ||
-          (t.dept || '').toLowerCase().includes(search);
-
-        if (!matchesSearch) return false;
-        if (filter === 'all') return true;
-        if (filter === 'unregistered') return !t.periodId;
-        return String(t.periodId) === filter;
-      });
+      const rows = getFilteredSummaryRows();
 
       if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-stone-400">ไม่พบรายชื่อตามเงื่อนไขที่ค้นหา</td></tr>`;
@@ -2645,11 +2754,11 @@
       window.print();
     }
 
-    function exportCSV() {
+    function downloadTeachersCSV(rows, filename, toastMessage) {
       const header = ['ลำดับ', 'ชื่อ - นามสกุล', 'ตำแหน่ง / กลุ่มสาระ', 'ช่วงเวลาที่เลือก', 'เวลาบันทึก'];
       const lines = [header.map(csvEscape).join(',')];
 
-      teachers.forEach((t, idx) => {
+      rows.forEach((t, idx) => {
         const period = PERIODS.find((p) => p.id === t.periodId);
         const periodLabel = period ? `ช่วงที่ ${period.id}: ${period.title} (${period.shortTime})` : 'ยังไม่ลงทะเบียน';
         lines.push([idx + 1, t.name, t.dept || '-', periodLabel, t.updatedAt || '-'].map(csvEscape).join(','));
@@ -2659,12 +2768,182 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'สรุปรายชื่อครูเข้าร่วมพิธีถวายดอกไม้จันทน์_16ธค2569.csv';
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('ส่งออกไฟล์ Excel (CSV) เรียบร้อยแล้ว', 'success');
+      showToast(toastMessage || 'ส่งออกไฟล์ Excel (CSV) เรียบร้อยแล้ว', 'success');
+    }
+
+    function exportCSV() {
+      downloadTeachersCSV(
+        teachers,
+        'สรุปรายชื่อครูเข้าร่วมพิธีถวายดอกไม้จันทน์_16ธค2569.csv',
+        'ส่งออกไฟล์ Excel (CSV) เรียบร้อยแล้ว'
+      );
+    }
+
+    async function copyTextToClipboard(text, successMsg) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('ไม่สามารถคัดลอกข้อความอัตโนมัติได้ กรุณาลองใหม่อีกครั้ง', 'error');
+      }
+    }
+
+    function formatTeacherListText(title, rows) {
+      const body = rows.map((t, idx) => `${idx + 1}. ${t.name}${t.dept ? ` (${t.dept})` : ''}`).join('\n');
+      return `${title} (${rows.length} คน)\n${body}`;
+    }
+
+    function copyFilteredSummaryList() {
+      const rows = getFilteredSummaryRows();
+      if (rows.length === 0) {
+        showToast('ไม่มีรายชื่อให้คัดลอกตามตัวกรองปัจจุบัน', 'error');
+        return;
+      }
+      const sel = document.getElementById('summary-filter-period');
+      const label = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'รายชื่อ';
+      const title = `รายชื่อครูเข้าร่วมพิธีถวายดอกไม้จันทน์ ๑๖ ธ.ค. ๒๕๖๙ [${label}]`;
+      copyTextToClipboard(formatTeacherListText(title, rows), `คัดลอกรายชื่อ ${rows.length} คน ลงคลิปบอร์ดแล้ว`);
+    }
+
+    function openPendingTeachersModal() {
+      const searchEl = document.getElementById('pending-modal-search');
+      if (searchEl) searchEl.value = '';
+      renderPendingTeachersModal(true);
+      document.getElementById('pending-modal').classList.remove('hidden');
+    }
+
+    function getFilteredPendingTeachers() {
+      const pendingAll = teachers.filter((t) => !t.periodId);
+      const search = (document.getElementById('pending-modal-search')?.value || '').trim().toLowerCase();
+      const deptFilter = document.getElementById('pending-modal-dept-filter')?.value || 'all';
+
+      const filtered = pendingAll.filter((t) => {
+        const dept = (t.dept || 'ไม่ระบุตำแหน่ง').trim();
+        const matchesDept = deptFilter === 'all' || dept === deptFilter;
+        const matchesSearch =
+          !search ||
+          t.name.toLowerCase().includes(search) ||
+          dept.toLowerCase().includes(search);
+        return matchesDept && matchesSearch;
+      });
+
+      return { pendingAll, filtered };
+    }
+
+    function renderPendingTeachersModal(refreshDeptOptions = false) {
+      const pendingAll = teachers.filter((t) => !t.periodId);
+      const deptSelect = document.getElementById('pending-modal-dept-filter');
+
+      if (deptSelect && refreshDeptOptions) {
+        const prev = deptSelect.value || 'all';
+        const depts = Array.from(new Set(pendingAll.map((t) => (t.dept || 'ไม่ระบุตำแหน่ง').trim()))).sort((a, b) =>
+          a.localeCompare(b, 'th')
+        );
+        deptSelect.innerHTML =
+          '<option value="all">ทุกตำแหน่ง / กลุ่มสาระ</option>' +
+          depts.map((d) => `<option value="${escapeHTML(d)}">${escapeHTML(d)}</option>`).join('');
+        deptSelect.value = depts.includes(prev) ? prev : 'all';
+      }
+
+      const { filtered } = getFilteredPendingTeachers();
+      const subtitle = document.getElementById('pending-modal-subtitle');
+      if (subtitle) {
+        subtitle.textContent =
+          filtered.length === pendingAll.length
+            ? `ทั้งหมด ${pendingAll.length} คน จาก ${teachers.length} คน`
+            : `แสดง ${filtered.length} คน จากผู้ยังไม่เลือกทั้งหมด ${pendingAll.length} คน`;
+      }
+
+      const listEl = document.getElementById('pending-modal-list');
+      if (!listEl) return;
+
+      if (pendingAll.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-8 text-center space-y-2">
+            <div class="text-emerald-700 font-ceremonial font-bold text-base">คุณครูทุกคนลงทะเบียนครบ ๑๐๐% แล้ว</div>
+            <p class="text-xs text-emerald-600">ไม่มีรายชื่อคงค้างในระบบ</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="py-10 text-center text-sm text-stone-400">ไม่พบรายชื่อที่ตรงกับเงื่อนไขที่ค้นหา</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map(
+          (t, idx) => `
+          <div class="rounded-2xl border border-stone-200 bg-stone-50/70 hover:bg-royal-50/40 px-4 py-3 flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-stone-900 truncate">${escapeHTML(t.name)}</div>
+                <div class="text-xs text-stone-500 truncate">${escapeHTML(t.dept || 'ไม่ระบุตำแหน่ง')}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="quickRegisterPendingTeacher('${escapeJSAttr(t.id)}')"
+              class="shrink-0 px-3 py-1.5 rounded-xl bg-obsidian-900 hover:bg-royal-700 text-white text-xs font-semibold transition"
+            >
+              เลือกช่วงให้
+            </button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function copyPendingTeachersList() {
+      const { filtered } = getFilteredPendingTeachers();
+      if (filtered.length === 0) {
+        showToast('ไม่มีรายชื่อผู้ยังไม่ลงทะเบียนให้คัดลอก', 'error');
+        return;
+      }
+      const title = 'รายชื่อคุณครูที่ยังไม่เลือกช่วงเวลาเข้าร่วมพิธีถวายดอกไม้จันทน์ ๑๖ ธ.ค. ๒๕๖๙';
+      copyTextToClipboard(formatTeacherListText(title, filtered), `คัดลอกรายชื่อผู้ยังไม่เลือก ${filtered.length} คน สำหรับส่ง LINE แล้ว`);
+    }
+
+    function exportPendingCSV() {
+      const { filtered } = getFilteredPendingTeachers();
+      if (filtered.length === 0) {
+        showToast('ไม่มีรายชื่อผู้ยังไม่ลงทะเบียนให้ส่งออก', 'error');
+        return;
+      }
+      downloadTeachersCSV(
+        filtered,
+        'รายชื่อครูยังไม่ลงทะเบียน_พิธีถวายดอกไม้จันทน์_16ธค2569.csv',
+        `ส่งออกรายชื่อผู้ยังไม่เลือก ${filtered.length} คน เรียบร้อยแล้ว`
+      );
+    }
+
+    function jumpToUnregisteredSummary() {
+      closeModal('pending-modal');
+      switchTab('summary');
+      filterSummaryByPeriod('unregistered');
+    }
+
+    function quickRegisterPendingTeacher(id) {
+      closeModal('pending-modal');
+      quickEditTeacher(id);
     }
 
     // =========================================================================
@@ -3396,10 +3675,13 @@
       const container = document.getElementById('manage-teacher-list');
       if (!container) return;
 
+      const statusFilter = document.getElementById('manage-teacher-status-filter')?.value || 'all';
       const filter = (document.getElementById('manage-teacher-filter')?.value || '').trim().toLowerCase();
-      const list = teachers.filter(
-        (t) => !filter || t.name.toLowerCase().includes(filter) || (t.dept || '').toLowerCase().includes(filter)
-      );
+      const list = teachers.filter((t) => {
+        if (statusFilter === 'unregistered' && t.periodId) return false;
+        if (statusFilter === 'registered' && !t.periodId) return false;
+        return !filter || t.name.toLowerCase().includes(filter) || (t.dept || '').toLowerCase().includes(filter);
+      });
 
       if (list.length === 0) {
         container.innerHTML = `<div class="col-span-full text-center py-6 text-sm text-stone-400">ไม่พบรายชื่อครู</div>`;
@@ -3588,7 +3870,7 @@
     // Keyboard shortcuts for closing modals and navigating dress gallery
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['slip-modal', 'schedule-modal', 'dress-modal', 'reset-modal', 'confirm-modal', 'change-pin-modal'].forEach(closeModal);
+        ['slip-modal', 'schedule-modal', 'dress-modal', 'reset-modal', 'confirm-modal', 'change-pin-modal', 'pending-modal'].forEach(closeModal);
       } else if (!document.getElementById('dress-modal').classList.contains('hidden')) {
         if (e.key === 'ArrowLeft') stepDressModalImage(-1);
         if (e.key === 'ArrowRight') stepDressModalImage(1);
