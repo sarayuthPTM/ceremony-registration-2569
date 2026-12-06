@@ -356,21 +356,28 @@
         </div>
 
         <!-- Confirm Action Bar -->
-        <div class="pt-5 border-t border-stone-100 flex flex-col sm:flex-row items-center justify-between gap-4 bg-stone-50/80 -mx-5 sm:-mx-7 -mb-5 sm:-mb-7 px-5 sm:px-7 py-4 rounded-b-3xl">
-          <div id="selection-summary-text" class="text-sm text-stone-600 text-center sm:text-left">
-            กรุณาเลือกรายชื่อคุณครูในขั้นตอนที่ ๑
+        <div class="pt-5 border-t border-stone-100 bg-stone-50/80 -mx-5 sm:-mx-7 -mb-5 sm:-mb-7 px-5 sm:px-7 py-4 rounded-b-3xl space-y-3">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div id="selection-summary-text" class="text-sm text-stone-600 text-center sm:text-left">
+              กรุณาเลือกรายชื่อคุณครูในขั้นตอนที่ ๑
+            </div>
+            <button
+              type="button"
+              id="submit-registration-btn"
+              onclick="handleSubmitRegistrationClick()"
+              class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-obsidian-900 hover:bg-royal-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-obsidian-900"
+            >
+              <span id="submit-btn-icon" class="inline-flex items-center">
+                <svg class="w-5 h-5 text-royal-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </span>
+              <span id="submit-btn-label">ยืนยันการลงทะเบียน</span>
+            </button>
           </div>
-          <button
-            type="button"
-            id="submit-registration-btn"
-            onclick="handleSubmitRegistrationClick()"
-            class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-obsidian-900 hover:bg-royal-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-obsidian-900"
-          >
-            <span id="submit-btn-icon" class="inline-flex items-center">
-              <svg class="w-5 h-5 text-royal-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-            </span>
-            <span id="submit-btn-label">ยืนยันการลงทะเบียน</span>
-          </button>
+          <!-- Adaptive Queue Timer Notice (appears only when wait >= 4s during peak concurrency) -->
+          <div id="submit-queue-status" class="hidden rounded-xl bg-amber-50 border border-amber-200/90 px-3.5 py-2.5 text-xs text-amber-950 flex items-center justify-center sm:justify-start gap-2 animate-fade">
+            <svg class="w-4 h-4 text-amber-700 animate-spin shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            <span id="submit-queue-status-text">กำลังรอคิวบันทึกข้อมูล...</span>
+          </div>
         </div>
       </div>
     </section>
@@ -1406,7 +1413,7 @@
       return data;
     }
 
-    async function apiPostWithRetry(payload, maxRetries = 2) {
+    async function apiPostWithRetry(payload, maxRetries = 2, onRetry = null) {
       let lastErr;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
@@ -1418,6 +1425,7 @@
             throw err;
           }
           if (attempt < maxRetries) {
+            if (typeof onRetry === 'function') onRetry(attempt + 1, maxRetries);
             await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
           }
         }
@@ -2122,6 +2130,25 @@
       isSubmitting = true;
       updateRegistrationActionState();
 
+      const queueBanner = document.getElementById('submit-queue-status');
+      const queueBannerText = document.getElementById('submit-queue-status-text');
+      const btnLabel = document.getElementById('submit-btn-label');
+      const startedAt = Date.now();
+      let retryNote = '';
+
+      const updateQueueTimerUI = () => {
+        const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+        // Only show live queue timer if waiting >= 4 seconds (normal fast saves remain unchanged)
+        if (elapsedSec >= 4) {
+          if (btnLabel) btnLabel.textContent = `กำลังรอคิวบันทึก... (${elapsedSec} วิ)`;
+          if (queueBanner && queueBannerText) {
+            queueBanner.classList.remove('hidden');
+            queueBannerText.textContent = `มีผู้ส่งข้อมูลพร้อมกันหลายคน ระบบกำลังจัดคิวบันทึกให้อัตโนมัติ (รอมาแล้ว ${elapsedSec} วินาที${retryNote}) กรุณาอย่าปิดหน้านี้`;
+          }
+        }
+      };
+      const queueTimer = setInterval(updateQueueTimerUI, 500);
+
       try {
         if (isLiveMode()) {
           const payload = {
@@ -2132,7 +2159,10 @@
           if (isAdminAuthenticated && verifiedAdminPin) {
             payload.pin = verifiedAdminPin;
           }
-          const data = await apiPostWithRetry(payload, 2);
+          const data = await apiPostWithRetry(payload, 2, (attempt, maxRetries) => {
+            retryNote = ` • เชื่อมต่อซ้ำรอบที่ ${attempt}/${maxRetries}`;
+            updateQueueTimerUI();
+          });
           if (Array.isArray(data.teachers)) {
             teachers = data.teachers;
           } else {
@@ -2158,6 +2188,8 @@
       } catch (err) {
         showToast(err.message || 'ไม่สามารถบันทึกการลงทะเบียนได้ กรุณาลองใหม่', 'error');
       } finally {
+        clearInterval(queueTimer);
+        if (queueBanner) queueBanner.classList.add('hidden');
         isSubmitting = false;
         updateRegistrationActionState();
       }
