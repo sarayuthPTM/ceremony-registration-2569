@@ -1,0 +1,9 @@
+{
+  "name": "ceremony-registration-2569",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ระบบสำรวจรายชื่อครูเข้าร่วมพิธีถวายดอกไม้จันทน์ ๑๖ ธันวาคม ๒๕๖๙ - โรงเรียนกาญจนาภิเษกวิทยาลัย กระบี่",
+  "scripts": {
+    "dev": "npx serve ."
+  }
+}

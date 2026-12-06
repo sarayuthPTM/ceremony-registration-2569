@@ -1,0 +1,21 @@
+{
+  "id": "/?v=1",
+  "name": "ระบบสำรวจรายชื่อครูเข้าร่วมพิธีถวายดอกไม้จันทน์ ๑๖ ธ.ค. ๒๕๖๙",
+  "short_name": "พิธี ๑๖ ธ.ค.",
+  "description": "ระบบสำรวจรายชื่อครูเข้าร่วมพิธีถวายดอกไม้จันทน์ภาคประชาชน โรงเรียนกาญจนาภิเษกวิทยาลัย กระบี่",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#171411",
+  "theme_color": "#171411",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
