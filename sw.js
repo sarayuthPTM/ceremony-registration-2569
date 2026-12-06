@@ -1,5 +1,14 @@
-const CACHE_NAME = 'kjv-ceremony-pwa-v1';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'kjv-ceremony-pwa-v2';
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png',
+  '/favicon.png',
+  '/favicon.ico'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,10 +31,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never cache Google Apps Script API calls or cross-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Network-first strategy so HTML updates appear immediately
   event.respondWith(
     fetch(req)
       .then((res) => {
