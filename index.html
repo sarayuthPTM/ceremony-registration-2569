@@ -282,7 +282,7 @@
           <p class="leading-relaxed">
             ขอเชิญคุณครูเลือกช่วงเวลาเข้าร่วมพิธีในวันพุธที่ ๑๖ ธันวาคม ๒๕๖๙
             <strong class="text-stone-900">อย่างอิสระคนละ ๑ ช่วง</strong>
-            จากทั้งหมด ๓ ช่วงตามความสะดวก โปรดตรวจสอบรายละเอียดกำหนดการและกดดูตัวอย่างการแต่งกายก่อนยืนยัน (สามารถเข้ามาแก้ไขเปลี่ยนช่วงเวลาภายหลังได้ หากต้องการยกเลิกกรุณาแจ้งแอดมิน)
+            จากทั้งหมด ๓ ช่วงตามความสะดวก โปรดตรวจสอบรายละเอียดกำหนดการและกดดูตัวอย่างการแต่งกายก่อนยืนยัน (เมื่อเลือกแล้วระบบจะล็อกข้อมูลอัตโนมัติ หากต้องการแก้ไขหรือยกเลิกกรุณาแจ้งแอดมิน)
           </p>
         </div>
       </div>
@@ -1406,6 +1406,59 @@
       return data;
     }
 
+    async function apiPostWithRetry(payload, maxRetries = 2) {
+      let lastErr;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          return await apiPost(payload);
+        } catch (err) {
+          lastErr = err;
+          // Do not retry validation or permission errors
+          if (err && err.message && (err.message.includes('ลงทะเบียนแล้ว') || err.message.includes('PIN'))) {
+            throw err;
+          }
+          if (attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastErr;
+    }
+
+    const LIVE_CACHE_KEY = 'kjv_ceremony_live_cache_v1';
+
+    function saveLiveCache(data) {
+      try {
+        localStorage.setItem(
+          LIVE_CACHE_KEY,
+          JSON.stringify({
+            teachers: data.teachers || teachers,
+            dressImages: data.dressImages || periodDressImages,
+            serverTime: data.serverTime || '',
+            cachedAt: Date.now(),
+          })
+        );
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function loadLiveCache() {
+      try {
+        const raw = localStorage.getItem(LIVE_CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.teachers) || parsed.teachers.length === 0) return false;
+        teachers = parsed.teachers;
+        if (parsed.dressImages) applyDressImagesPayload(parsed.dressImages);
+        updateConnectionBanner(parsed.serverTime || '');
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
     function applyDressImagesPayload(rawDress) {
       const src = rawDress || {};
       periodDressImages = {
@@ -1424,11 +1477,14 @@
           teachers = data.teachers;
         }
         applyDressImagesPayload(data.dressImages);
+        saveLiveCache(data);
         updateConnectionBanner(data.serverTime || '');
         refreshAllViews();
       } catch (err) {
         console.error('GAS Load Error:', err);
-        showToast(`เชื่อมต่อ Google Sheets ไม่สำเร็จ: ${err.message}`, 'error');
+        if (showOverlay) {
+          showToast(`เชื่อมต่อ Google Sheets ไม่สำเร็จ: ${err.message}`, 'error');
+        }
       } finally {
         if (showOverlay) setLoading(false);
       }
@@ -1551,6 +1607,7 @@
                 verifiedAdminPin = savedPin;
                 updateAdminPortalVisibility();
                 renderSummaryTable();
+                updateRegistrationActionState();
               })
               .catch(() => {
                 sessionStorage.removeItem(ADMIN_SESSION_KEY);
@@ -1961,6 +2018,11 @@
     }
 
     function selectPeriod(periodId) {
+      const teacher = teachers.find((t) => t.id === selectedTeacherId);
+      if (teacher && teacher.periodId && !isAdminAuthenticated) {
+        showToast('คุณครูรายชื่อนี้ลงทะเบียนแล้ว หากต้องการแก้ไขกรุณาแจ้งแอดมิน', 'error');
+        return;
+      }
       selectedPeriodId = periodId;
       renderPeriodCards();
       updateRegistrationActionState();
@@ -1994,6 +2056,14 @@
         return;
       }
 
+      // Lock editing once already registered unless Admin is unlocked
+      if (teacher.periodId && !isAdminAuthenticated) {
+        btn.disabled = true;
+        btnLabel.textContent = 'ลงทะเบียนแล้ว (ล็อกข้อมูล)';
+        summary.innerHTML = `<span class="text-emerald-800 font-semibold">คุณ ${escapeHTML(teacher.name)} ลงทะเบียนช่วงที่ ${toThaiDigits(teacher.periodId)} แล้ว</span> — หากต้องการแก้ไขหรือยกเลิก กรุณาแจ้งผู้ดูแลระบบ (แอดมิน)`;
+        return;
+      }
+
       if (!period) {
         btn.disabled = true;
         btnLabel.textContent = 'ยืนยันการลงทะเบียน';
@@ -2002,7 +2072,7 @@
       }
 
       btn.disabled = false;
-      btnLabel.textContent = teacher.periodId ? 'บันทึกการแก้ไขช่วงเวลา' : 'ยืนยันการลงทะเบียน';
+      btnLabel.textContent = teacher.periodId ? 'บันทึกการแก้ไขช่วงเวลา (แอดมิน)' : 'ยืนยันการลงทะเบียน';
       summary.innerHTML = `คุณ <strong class="text-stone-900">${escapeHTML(teacher.name)}</strong> เลือก <strong class="text-royal-800">ช่วงที่ ${toThaiDigits(period.id)}: ${period.title}</strong>`;
     }
 
@@ -2015,10 +2085,15 @@
         return;
       }
 
-      // If teacher already registered for a different period, ask for quick confirmation
+      if (teacher.periodId && !isAdminAuthenticated) {
+        showToast('คุณครูรายชื่อนี้ลงทะเบียนแล้ว หากต้องการแก้ไขหรือยกเลิกกรุณาแจ้งแอดมิน', 'error');
+        return;
+      }
+
+      // If Admin is modifying an already-registered teacher, ask for confirmation
       if (teacher.periodId && teacher.periodId !== period.id) {
         openConfirmModal(
-          'ยืนยันการเปลี่ยนช่วงเวลา?',
+          'ยืนยันการเปลี่ยนช่วงเวลา (แอดมิน)?',
           `คุณ ${teacher.name} ลงทะเบียนไว้ที่ช่วงที่ ${toThaiDigits(teacher.periodId)} ต้องการเปลี่ยนเป็น ช่วงที่ ${toThaiDigits(period.id)} (${period.shortTime}) ใช่หรือไม่?`,
           () => submitRegistration(),
           'ยืนยันเปลี่ยนช่วงเวลา',
@@ -2039,22 +2114,32 @@
         return;
       }
 
+      if (teacher.periodId && !isAdminAuthenticated) {
+        showToast('คุณครูรายชื่อนี้ลงทะเบียนแล้ว หากต้องการแก้ไขหรือยกเลิกกรุณาแจ้งแอดมิน', 'error');
+        return;
+      }
+
       isSubmitting = true;
       updateRegistrationActionState();
 
       try {
         if (isLiveMode()) {
-          const data = await apiPost({
+          const payload = {
             action: 'register',
             teacherId: teacher.id,
             periodId: period.id,
-          });
+          };
+          if (isAdminAuthenticated && verifiedAdminPin) {
+            payload.pin = verifiedAdminPin;
+          }
+          const data = await apiPostWithRetry(payload, 2);
           if (Array.isArray(data.teachers)) {
             teachers = data.teachers;
           } else {
             teacher.periodId = period.id;
             teacher.updatedAt = data.serverTime || '';
           }
+          saveLiveCache({ teachers, dressImages: periodDressImages, serverTime: data.serverTime || '' });
           updateConnectionBanner(data.serverTime || '');
         } else {
           const now = new Date();
@@ -2634,13 +2719,13 @@
           noteEl.className = 'rounded-xl bg-emerald-50/80 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 flex items-center gap-2 no-print';
           noteEl.innerHTML = `
             <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg>
-            <span>โหมดผู้ดูแลระบบ (ปลดล็อกแล้ว): แอดมินสามารถกดปุ่ม <strong>ยกเลิก</strong> เพื่อยกเลิกการลงทะเบียนของคุณครูได้จากตารางนี้</span>
+            <span>โหมดผู้ดูแลระบบ (ปลดล็อกแล้ว): แอดมินสามารถกด <strong>แก้ไข</strong> หรือ <strong>ยกเลิก</strong> ช่วงเวลาของคุณครูได้จากตารางนี้</span>
           `;
         } else {
           noteEl.className = 'rounded-xl bg-royal-50/75 border border-royal-200/80 px-3.5 py-2.5 text-xs text-royal-900 flex items-center gap-2 no-print';
           noteEl.innerHTML = `
             <svg class="w-4 h-4 text-royal-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-            <span>คุณครูสามารถกด <strong>แก้ไข</strong> เพื่อเปลี่ยนช่วงเวลาได้ด้วยตนเอง หากต้องการ <strong>ยกเลิกการลงทะเบียน</strong> กรุณาแจ้งผู้ดูแลระบบ (แอดมิน)</span>
+            <span>เมื่อลงทะเบียนแล้วระบบจะล็อกข้อมูลเพื่อป้องกันผู้อื่นแก้ไข หากต้องการ <strong>แก้ไขหรือยกเลิก</strong> กรุณาแจ้งผู้ดูแลระบบ (แอดมิน)</span>
           `;
         }
       }
@@ -2663,11 +2748,17 @@
               }">ช่วงที่ ${toThaiDigits(period.id)} • ${period.shortTime}</span>`
             : `<span class="inline-flex items-center px-3 py-1 rounded-full bg-stone-50 text-stone-400 border border-stone-200 text-xs">ยังไม่ลงทะเบียน</span>`;
 
-          // Cancel button is strictly visible only to authenticated Admin
-          const adminCancelBtn =
-            isAdminAuthenticated && t.periodId
-              ? `<button type="button" onclick="promptCancelTeacherRegistration('${escapeJSAttr(t.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition">ยกเลิก</button>`
-              : '';
+          let actionCellHtml = '';
+          if (!t.periodId) {
+            actionCellHtml = `<button type="button" onclick="quickEditTeacher('${escapeJSAttr(t.id)}')" class="px-2.5 py-1 rounded-lg bg-obsidian-900 hover:bg-royal-700 text-white text-xs font-semibold transition">ลงทะเบียน</button>`;
+          } else if (isAdminAuthenticated) {
+            actionCellHtml = `
+              <button type="button" onclick="quickEditTeacher('${escapeJSAttr(t.id)}')" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-royal-100 text-stone-700 hover:text-royal-900 text-xs font-semibold transition">แก้ไข</button>
+              <button type="button" onclick="promptCancelTeacherRegistration('${escapeJSAttr(t.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition">ยกเลิก</button>
+            `;
+          } else {
+            actionCellHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-500 text-xs font-medium" title="หากต้องการแก้ไขหรือยกเลิกกรุณาแจ้งแอดมิน"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>ล็อกแล้ว</span>`;
+          }
 
           return `
             <tr class="hover:bg-royal-50/40 transition">
@@ -2677,8 +2768,7 @@
               <td class="py-3.5 px-4">${periodBadge}</td>
               <td class="py-3.5 px-4 text-center no-print">
                 <div class="inline-flex items-center gap-1.5">
-                  <button type="button" onclick="quickEditTeacher('${escapeJSAttr(t.id)}')" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-royal-100 text-stone-700 hover:text-royal-900 text-xs font-semibold transition">แก้ไข</button>
-                  ${adminCancelBtn}
+                  ${actionCellHtml}
                 </div>
               </td>
             </tr>
@@ -3050,6 +3140,8 @@
           clearPinInput();
           updateAdminPortalVisibility();
           renderSummaryTable();
+          updateRegistrationActionState();
+          renderPeriodCards();
           showToast('เข้าสู่ระบบแอดมินสำเร็จ', 'success');
         } else {
           showPinError('รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
@@ -3089,6 +3181,8 @@
       }
       updateAdminPortalVisibility();
       renderSummaryTable();
+      updateRegistrationActionState();
+      renderPeriodCards();
       showToast('ล็อกระบบแอดมินเรียบร้อยแล้ว', 'success');
     }
 
@@ -3894,7 +3988,8 @@
 
       if (isLiveMode()) {
         restoreAdminSession();
-        await loadLiveData(true, false);
+        const hasWarmCache = loadLiveCache();
+        await loadLiveData(!hasWarmCache, false);
       } else {
         loadDemoPersistedData();
         restoreAdminSession();

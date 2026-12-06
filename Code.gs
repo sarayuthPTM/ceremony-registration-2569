@@ -123,13 +123,19 @@ function formatHeaderRow_(sheet, numCols) {
 // ============================================================================
 // 2. HTTP ENTRY POINTS (CORS-SAFE JSON API)
 // ============================================================================
+function ensureSheetsFast_(ss) {
+  if (!ss.getSheetByName(SHEET_TEACHERS)) {
+    ensureDatabaseStructure_(ss);
+  }
+}
+
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : 'getAll';
 
     if (action === 'health') {
       const ss = getSpreadsheet_();
-      ensureDatabaseStructure_(ss);
+      ensureSheetsFast_(ss);
       const tSheet = ss.getSheetByName(SHEET_TEACHERS);
       const count = Math.max(0, tSheet.getLastRow() - 1);
       return jsonResponse_({
@@ -174,7 +180,7 @@ function doPost(e) {
     // Actions that only verify PIN don't need write lock
     if (action === 'verifyPin') {
       const ss = getSpreadsheet_();
-      ensureDatabaseStructure_(ss);
+      ensureSheetsFast_(ss);
       const isValid = verifyAdminPin_(ss, payload.pin);
       if (!isValid) {
         return jsonResponse_({ ok: false, error: 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง' });
@@ -182,12 +188,12 @@ function doPost(e) {
       return jsonResponse_({ ok: true, message: 'ยืนยันรหัส PIN สำเร็จ' });
     }
 
-    // Acquire ScriptLock for all mutating operations to avoid race conditions
-    lock.waitLock(15000);
+    // Acquire ScriptLock (up to 30s queue) so concurrent teacher submissions never collide
+    lock.waitLock(30000);
     hasLock = true;
 
     const ss = getSpreadsheet_();
-    ensureDatabaseStructure_(ss);
+    ensureSheetsFast_(ss);
 
     // Public action: Teacher Registration / Period Update
     if (action === 'register') {
@@ -253,7 +259,7 @@ function getAllData_(bypassCache) {
   }
 
   const ss = getSpreadsheet_();
-  ensureDatabaseStructure_(ss);
+  ensureSheetsFast_(ss);
 
   const teachers = readTeachers_(ss);
   const dressImages = readDressImages_(ss);
@@ -265,17 +271,36 @@ function getAllData_(bypassCache) {
     serverTime: getThaiTimestamp_(),
   };
 
+  putAllDataCache_(payload);
+  return payload;
+}
+
+function putAllDataCache_(payload) {
   try {
     const serialized = JSON.stringify(payload);
-    // CacheService max value size is 100 KB
     if (serialized.length < 95000) {
-      cache.put(CACHE_KEY_ALL, serialized, CACHE_TTL_SECONDS);
+      CacheService.getScriptCache().put(CACHE_KEY_ALL, serialized, CACHE_TTL_SECONDS);
     }
   } catch (err) {
     // Ignore cache write error
   }
+}
 
-  return payload;
+function updateCachedTeachers_(updatedTeachers, serverTime) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get(CACHE_KEY_ALL);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      parsed.teachers = updatedTeachers;
+      parsed.serverTime = serverTime;
+      putAllDataCache_(parsed);
+      return;
+    }
+  } catch (err) {
+    // Fallback to invalidation below
+  }
+  invalidateCache_();
 }
 
 function invalidateCache_() {
@@ -286,12 +311,7 @@ function invalidateCache_() {
   }
 }
 
-function readTeachers_(ss) {
-  const sheet = ss.getSheetByName(SHEET_TEACHERS);
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return [];
-
-  const values = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+function parseTeachersRows_(values) {
   const list = [];
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
@@ -313,6 +333,15 @@ function readTeachers_(ss) {
     });
   }
   return list;
+}
+
+function readTeachers_(ss) {
+  const sheet = ss.getSheetByName(SHEET_TEACHERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+
+  const values = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  return parseTeachersRows_(values);
 }
 
 function readDressImages_(ss) {
@@ -418,21 +447,33 @@ function handleRegister_(ss, payload) {
   for (let i = 0; i < values.length; i++) {
     if (String(values[i][0]).trim() === teacherId) {
       const prevPeriod = values[i][3];
+      const hasExistingPeriod = prevPeriod !== '' && prevPeriod !== null && prevPeriod !== undefined;
+      if (hasExistingPeriod && !verifyAdminPin_(ss, payload.pin)) {
+        return {
+          ok: false,
+          error: 'คุณครูรายชื่อนี้ลงทะเบียนแล้ว หากต้องการแก้ไขหรือยกเลิก กรุณาแจ้งผู้ดูแลระบบ (แอดมิน)',
+        };
+      }
+
       const teacherName = String(values[i][1] || '').trim();
       const timestamp = getThaiTimestamp_();
 
       sheet.getRange(i + 2, 4, 1, 2).setValues([[periodId, timestamp]]);
+      values[i][3] = periodId;
+      values[i][4] = timestamp;
+
       appendAuditLog_(
         ss,
-        prevPeriod ? 'UPDATE_PERIOD' : 'REGISTER',
-        teacherName,
-        prevPeriod
-          ? 'เปลี่ยนช่วงเวลาจากช่วงที่ ' + prevPeriod + ' เป็นช่วงที่ ' + periodId
+        hasExistingPeriod ? 'ADMIN_UPDATE_PERIOD' : 'REGISTER',
+        hasExistingPeriod ? 'Admin' : teacherName,
+        hasExistingPeriod
+          ? 'แก้ไขช่วงเวลาของ ' + teacherName + ' จากช่วงที่ ' + prevPeriod + ' เป็นช่วงที่ ' + periodId
           : 'ลงทะเบียนเข้าร่วมช่วงที่ ' + periodId
       );
-      invalidateCache_();
 
-      const updatedTeachers = readTeachers_(ss);
+      // Build response from in-memory rows and update RAM cache directly (0 extra Sheet reads)
+      const updatedTeachers = parseTeachersRows_(values);
+      updateCachedTeachers_(updatedTeachers, timestamp);
       const updatedTeacher = updatedTeachers.find(function (t) { return t.id === teacherId; });
       return {
         ok: true,
