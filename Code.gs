@@ -16,6 +16,7 @@
  * ============================================================================
  */
 
+const SPREADSHEET_ID = '1Ttcu4JDc87g-E-gz0FOBZheMf9RT0Ul8KDQs-vilZhA';
 const SHEET_TEACHERS = 'Teachers';
 const SHEET_DRESS_IMAGES = 'DressImages';
 const SHEET_SETTINGS = 'Settings';
@@ -35,11 +36,15 @@ const DEFAULT_SAMPLE_TEACHERS = [
   ['t6', 'นางณัฐปภัสร์ จันท์เสถียร', 'ครู/แนะแนว', '', ''],
 ];
 
+function getSpreadsheet_() {
+  return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
 // ============================================================================
 // 1. DATABASE INITIALIZATION (เรียกใช้ครั้งแรกหลังวางโค้ด)
 // ============================================================================
 function setupDatabase() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSpreadsheet_();
   ensureDatabaseStructure_(ss);
   getOrCreateDressFolder_(ss);
   invalidateCache_();
@@ -123,7 +128,7 @@ function doGet(e) {
     const action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : 'getAll';
 
     if (action === 'health') {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const ss = getSpreadsheet_();
       ensureDatabaseStructure_(ss);
       const tSheet = ss.getSheetByName(SHEET_TEACHERS);
       const count = Math.max(0, tSheet.getLastRow() - 1);
@@ -168,7 +173,7 @@ function doPost(e) {
 
     // Actions that only verify PIN don't need write lock
     if (action === 'verifyPin') {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const ss = getSpreadsheet_();
       ensureDatabaseStructure_(ss);
       const isValid = verifyAdminPin_(ss, payload.pin);
       if (!isValid) {
@@ -181,7 +186,7 @@ function doPost(e) {
     lock.waitLock(15000);
     hasLock = true;
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = getSpreadsheet_();
     ensureDatabaseStructure_(ss);
 
     // Public action: Teacher Registration / Period Update
@@ -247,7 +252,7 @@ function getAllData_(bypassCache) {
     }
   }
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSpreadsheet_();
   ensureDatabaseStructure_(ss);
 
   const teachers = readTeachers_(ss);

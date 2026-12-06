@@ -8,24 +8,22 @@
 
 ## 🔗 ข้อมูลการเชื่อมต่อระบบ (Google Sheet & Apps Script)
 
-* **Google Sheet (ฐานข้อมูล):** https://drive.google.com/open?id=1CIZpyDyHrl9eruIJgjLAlhO17pCxt4h5PljCXzrWKPI
-* **Google Apps Script Editor:** https://script.google.com/d/1iIsZnqGe7TCRd7ladnMM0Y2rh6edEIEAnVewxQH2ZWa7GrK-YYq02Ad-/edit
-* **Script ID:** `1iIsZnqGe7TCRd7ladnMM0Y2rh6edEIEAnVewxQH2ZWa7GrK-YYq02Ad-`
-* **Deployment ID:** `AKfycbw96TfzQdX2jyPr-MWqcqTwJfwrlOnOQFdxsI9WoV5x0ar-CI5Efwe_TECoSgfAvEYv`
-* **Web App URL (เชื่อมไว้ใน `index.html` แล้ว):** `https://script.google.com/macros/s/AKfycbw96TfzQdX2jyPr-MWqcqTwJfwrlOnOQFdxsI9WoV5x0ar-CI5Efwe_TECoSgfAvEYv/exec`
+* **Google Sheet (ฐานข้อมูล):** https://docs.google.com/spreadsheets/d/1Ttcu4JDc87g-E-gz0FOBZheMf9RT0Ul8KDQs-vilZhA/edit?gid=0#gid=0
+* **Google Apps Script Editor:** https://script.google.com/d/1FJLMrn--Zp0C21sbVyMaGEhgPocF5Rr33tf0uJSnWEULHbwCBbSBtekn/edit
+* **Script ID:** `1FJLMrn--Zp0C21sbVyMaGEhgPocF5Rr33tf0uJSnWEULHbwCBbSBtekn`
+* **Deployment ID:** `AKfycbwP0exRUJhYjS7HUkEgPnB07kyWBBoojtL5pmZK6mpFS7Q0i1nZ8TXNhrgvyGVOEcfx`
+* **Web App URL (เชื่อมไว้ใน `index.html` แล้ว):** `https://script.google.com/macros/s/AKfycbwP0exRUJhYjS7HUkEgPnB07kyWBBoojtL5pmZK6mpFS7Q0i1nZ8TXNhrgvyGVOEcfx/exec`
 
 ---
 
 ## ✅ ขั้นตอนเปิดใช้งานครั้งแรก (ทำครั้งเดียว)
 
 ### 1. กดอนุญาตสิทธิ์ Google Apps Script (ครั้งเดียว)
-ระบบได้สร้าง Google Sheet, อัปโหลด `Code.gs` และ Deploy Web App URL เชื่อมเข้า `index.html` ไว้เรียบร้อยแล้ว เหลือกดยืนยันสิทธิ์เจ้าของบัญชี Google เพียง 1 ครั้ง:
 1. เปิดลิงก์ **Google Apps Script Editor** ด้านบน
-2. เลือกฟังก์ชัน **`setupDatabase`** ที่แถบด้านบน แล้วกดปุ่ม **เรียกใช้ (Run)**
-3. กด **Review permissions** → เลือกบัญชี Google → **Advanced** → **Go to ...** → **Allow**
-4. ระบบจะสร้าง 4 ชีต (`Teachers`, `DressImages`, `Settings`, `AuditLog`) และโฟลเดอร์ Google Drive พร้อมเปิดให้หน้าเว็บเชื่อมต่อได้ทันที
-
-*(หากต้องการอัปเดต Deploy ใหม่จากใน Editor: กด Deploy → Manage deployments → รูปดินสอ → Version: New version → Deploy)*
+2. กดรีเฟรชหน้า Apps Script 1 ครั้ง จะเห็นไฟล์ `Code.gs` ที่อัปโหลดไว้แล้ว
+3. เลือกฟังก์ชัน **`setupDatabase`** ที่แถบด้านบน แล้วกดปุ่ม **เรียกใช้ (Run)**
+4. กด **Review permissions** → เลือกบัญชี Google → **Advanced** → **Go to ...** → **Allow**
+5. ระบบจะสร้าง 4 ชีต (`Teachers`, `DressImages`, `Settings`, `AuditLog`) ใน Google Sheet ของคุณ และโฟลเดอร์ Google Drive พร้อมเปิดใช้งาน API ทันที
 
 ### 2. นำขึ้น GitHub และ Deploy บน Vercel
 โฟลเดอร์นี้ถูก `git init` และ commit ไฟล์ทั้งหมดไว้บน branch `main` เรียบร้อยแล้ว:
@@ -35,17 +33,16 @@
    git remote add origin https://github.com/sarayuthPTM/ceremony-registration-2569.git
    git push -u origin main
    ```
-3. เข้า [Vercel](https://vercel.com) → **Add New Project** → เลือก Import Repository `ceremony-registration-2569` → กด **Deploy** (ไม่ต้องตั้งค่า Build Command เพราะ `vercel.json` ตั้งค่าไว้ให้เรียบร้อยแล้ว)
+3. เข้า [Vercel](https://vercel.com) → **Add New Project** → เลือก Import Repository `ceremony-registration-2569` → กด **Deploy**
 
 ---
 
-## 📁 โครงสร้างไฟล์
-- `index.html` — หน้าเว็บแอปหลัก (Mobile-First + PWA เชื่อมกับ `GAS_API_URL` แล้ว)
-- `Code.gs` — Google Apps Script Backend (`doGet`/`doPost` + Google Sheets + Google Drive)
-- `appsscript.json` — GAS Manifest (`ANYONE_ANONYMOUS` + Sheets & Drive Scopes)
-- `.clasp.json` / `.claspignore` — คอนฟิก Clasp สำหรับอัปเดต `Code.gs`
-- `vercel.json` — Static Hosting, UTF-8 Headers และ SPA Rewrite
-- `manifest.json`, `icon.svg`, `sw.js` — ไฟล์รองรับ PWA
+## 🛠️ คำสั่งอัปเดต Backend บน Google Apps Script (หากมีการแก้ `Code.gs`)
+
+```bash
+clasp push --force
+clasp deploy -i AKfycbwP0exRUJhYjS7HUkEgPnB07kyWBBoojtL5pmZK6mpFS7Q0i1nZ8TXNhrgvyGVOEcfx -d "อัปเดตระบบ"
+```
 
 ## 🔐 ข้อมูลผู้ดูแลระบบ (Admin)
 - **รหัส PIN แอดมินเริ่มต้น:** `123456` (เปลี่ยนได้ในหน้า **ระบบแอดมิน → เปลี่ยน PIN**)
